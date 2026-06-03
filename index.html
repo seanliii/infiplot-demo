@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InfiPlot 无限剧情 🎭</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #13131a;
+    --border: #2a2a3a;
+    --accent: #7c4dff;
+    --accent2: #00e5ff;
+    --text: #e0e0f0;
+    --muted: #8888aa;
+    --gold: #ffd700;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+  }
+  #stars {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(124,77,255,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0,229,255,0.04) 0%, transparent 40%);
+    pointer-events: none;
+  }
+  .star {
+    position: absolute; width: 2px; height: 2px;
+    background: white; border-radius: 50%;
+    animation: twinkle 3s infinite alternate;
+  }
+  @keyframes twinkle { from{opacity:0.2} to{opacity:0.8} }
+  #app {
+    position: relative; z-index: 1;
+    max-width: 860px; margin: 0 auto;
+    padding: 24px 16px; min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 {
+    font-size: 2.4rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  header p { color: var(--muted); margin-top: 8px; font-size: 0.95rem; }
+  .badge {
+    display: inline-block;
+    background: rgba(124,77,255,0.15);
+    border: 1px solid rgba(124,77,255,0.3);
+    padding: 2px 10px; border-radius: 20px;
+    font-size: 0.78rem; color: var(--accent); margin-top: 8px;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  #setup-screen { display: flex; flex-direction: column; gap: 16px; animation: fadeIn 0.4s ease; }
+  .setup-title { font-size: 1.1rem; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+  .presets { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+  @media(max-width:500px){ .presets{grid-template-columns:1fr} }
+  .preset-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; cursor: pointer;
+    transition: all 0.2s; text-align: left;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--accent); background: rgba(124,77,255,0.1);
+  }
+  .preset-btn .emoji { font-size: 1.5rem; display: block; margin-bottom: 6px; }
+  .preset-btn .name { font-weight: 700; font-size: 0.95rem; }
+  .preset-btn .desc { color: var(--muted); font-size: 0.8rem; margin-top: 3px; }
+  .custom-input {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+  }
+  .custom-input label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+  textarea {
+    width: 100%; background: transparent; border: none;
+    color: var(--text); font-family: inherit; font-size: 0.95rem;
+    resize: none; outline: none; min-height: 70px;
+  }
+  textarea::placeholder { color: var(--border); }
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), #5e35b1);
+    border: none; border-radius: 14px; padding: 18px;
+    color: white; font-size: 1.1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 1px;
+    font-family: inherit;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,77,255,0.4); }
+  .start-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  #game-screen { display: none; flex-direction: column; gap: 0; animation: fadeIn 0.4s ease; }
+  .scene-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; margin-bottom: 20px;
+  }
+  .scene-image-area {
+    width: 100%; height: 220px; position: relative;
+    background: linear-gradient(135deg, #0d0d1a, #1a0d2e);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .scene-placeholder {
+    text-align: center; color: var(--muted);
+    font-size: 0.85rem; padding: 20px;
+  }
+  .scene-placeholder .big-emoji { font-size: 4rem; display: block; margin-bottom: 8px; }
+  .scene-gen-overlay {
+    position: absolute; inset: 0;
+    background: rgba(10,10,15,0.75);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+  }
+  .scene-gen-overlay.hidden { display: none; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid rgba(124,77,255,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .scene-content { padding: 20px; }
+  .scene-num {
+    display: inline-block;
+    background: rgba(124,77,255,0.15);
+    border: 1px solid rgba(124,77,255,0.3);
+    padding: 2px 10px; border-radius: 20px;
+    font-size: 0.75rem; color: var(--accent); margin-bottom: 12px;
+  }
+  .scene-location {
+    font-size: 0.78rem; color: var(--accent2);
+    text-transform: uppercase; letter-spacing: 2px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+  .scene-location::before { content:''; width:20px; height:1px; background:var(--accent2); }
+  .scene-text { line-height: 1.85; font-size: 1rem; }
+  .narrator { color: var(--muted); font-style: italic; margin: 6px 0; }
+  .dialogue { color: var(--text); margin: 6px 0; }
+  .char-name { color: var(--gold); font-weight: 700; font-size: 0.85rem; }
+  .choices-area { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .choice-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px; }
+  .choice-btn {
+    background: rgba(124,77,255,0.08);
+    border: 1px solid rgba(124,77,255,0.25);
+    border-radius: 10px; padding: 12px 16px;
+    color: var(--text); font-family: inherit; font-size: 0.93rem;
+    cursor: pointer; text-align: left; transition: all 0.2s; line-height: 1.5;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: rgba(124,77,255,0.15); transform: translateX(4px); }
+  .choice-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .choice-num { color: var(--accent); font-weight: 700; margin-right: 8px; font-size: 0.85rem; }
+  .loading-choices { color: var(--muted); font-size: 0.85rem; padding: 12px; display: flex; align-items: center; gap: 8px; }
+  .dots { display: flex; gap: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: dotPulse 1.2s infinite; }
+  .dot:nth-child(2){animation-delay:0.2s} .dot:nth-child(3){animation-delay:0.4s}
+  @keyframes dotPulse { 0%,80%,100%{transform:scale(0.5);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px; transition: width 0.5s ease;
+  }
+  .api-notice {
+    background: rgba(0,229,255,0.05); border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 10px; padding: 12px 16px; font-size: 0.82rem; color: var(--muted); margin-bottom: 16px;
+  }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #222233; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 20px;
+    font-size: 0.85rem; color: var(--text); transition: transform 0.3s; z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .bottom-bar { display: flex; gap: 10px; margin-top: 4px; }
+  .bottom-btn {
+    flex: 1; background: transparent; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; color: var(--muted);
+    font-family: inherit; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+  }
+  .bottom-btn:hover { border-color: var(--accent); color: var(--text); }
+  .history-trail {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .history-chip {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 6px; padding: 3px 10px;
+    font-size: 0.72rem; color: var(--muted);
+    max-width: 140px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="app">
+  <header>
+    <h1>✨ InfiPlot</h1>
+    <p>AI 实时生成 · 无限剧情 · 你做主角</p>
+    <span class="badge">🦐 小蓝虾复刻版 · Powered by GPT-4.1</span>
+  </header>
+
+  <div id="setup-screen">
+    <div class="api-notice">
+      ⚡ 已内置 AI 引擎，开箱即玩。故事由 GPT-4.1 实时生成，每局独一无二。灵感来自 <a href="https://github.com/zonghaoyuan/infiplot" style="color:var(--accent2)">InfiPlot</a>（2026-06-02 开源）
+    </div>
+    <div class="setup-title">🎭 选择你的故事世界</div>
+    <div class="presets" id="presets">
+      <button class="preset-btn active" data-id="fantasy" onclick="selectPreset(this)">
+        <span class="emoji">⚔️</span>
+        <div class="name">异世界冒险</div>
+        <div class="desc">穿越魔法大陆，踏上英雄之旅</div>
+      </button>
+      <button class="preset-btn" data-id="romance" onclick="selectPreset(this)">
+        <span class="emoji">💕</span>
+        <div class="name">都市恋爱</div>
+        <div class="desc">偶像剧式邂逅，你来决定结局</div>
+      </button>
+      <button class="preset-btn" data-id="detective" onclick="selectPreset(this)">
+        <span class="emoji">🔍</span>
+        <div class="name">悬疑侦探</div>
+        <div class="desc">密室谋杀案，你是唯一侦探</div>
+      </button>
+      <button class="preset-btn" data-id="palace" onclick="selectPreset(this)">
+        <span class="emoji">🏯</span>
+        <div class="name">宫廷权谋</div>
+        <div class="desc">古代宫廷，明争暗斗你来周旋</div>
+      </button>
+    </div>
+    <div class="custom-input">
+      <label>💡 或者描述你的故事（可选）</label>
+      <textarea id="custom-theme" placeholder="例如：我是一个来自未来的时间警察，追踪一个改变历史的罪犯..."></textarea>
+    </div>
+    <button class="start-btn" id="start-btn" onclick="startGame()">🎬 开始我的故事</button>
+  </div>
+
+  <div id="game-screen">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:5%"></div></div>
+    <div class="history-trail" id="history-trail"></div>
+    <div class="scene-card">
+      <div class="scene-image-area" id="scene-image-area">
+        <div class="scene-placeholder" id="scene-placeholder">
+          <span class="big-emoji" id="scene-emoji">🌌</span>
+          <div id="scene-location-img" style="color:var(--muted);font-size:0.8rem">场景氛围图</div>
+        </div>
+        <div class="scene-gen-overlay hidden" id="gen-overlay">
+          <div class="spinner"></div>
+          <span style="color:var(--muted);font-size:0.82rem">正在构建世界...</span>
+        </div>
+      </div>
+      <div class="scene-content">
+        <span class="scene-num" id="scene-num">第 1 幕</span>
+        <div class="scene-location" id="scene-location">序章</div>
+        <div class="scene-text" id="scene-text"></div>
+      </div>
+      <div class="choices-area" id="choices-area">
+        <div class="loading-choices">
+          <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          故事正在展开...
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="bottom-btn" onclick="restartGame()">🔄 重新开始</button>
+      <button class="bottom-btn" onclick="showSetup()">🎭 换个世界</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Stars
+const starsEl = document.getElementById('stars');
+for(let i=0;i<60;i++){
+  const s=document.createElement('div'); s.className='star';
+  s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s;opacity:${0.1+Math.random()*0.4}`;
+  starsEl.appendChild(s);
+}
+
+const API_URL='https://api.aisa.one/v1/chat/completions';
+const API_KEY='sk-d2n3PIPWBOc3VTgqHuqvtmTaSZ5JtolHBnUAaUrAZgTjst41';
+const MODEL='gpt-4.1-mini';
+
+const PRESETS={
+  fantasy:{prompt:'你是一名从现代穿越到魔法大陆的冒险者，世界充满魔法、精灵、龙和危险的怪物。你身上有一个神秘的印记，预言你将拯救或毁灭这个世界。',emoji:'⚔️'},
+  romance:{prompt:'你是在上海工作的年轻白领，在一次偶然的机会邂逅了命中注定的人，展开一段都市爱情故事。生活充满意外惊喜和情感纠葛。',emoji:'💕'},
+  detective:{prompt:'你是一名声名狼藉的私家侦探，在一个暴风雨之夜接到案子——豪宅里发生了密室谋杀，6个嫌疑人各有不在场证明，真相只有一个。',emoji:'🔍'},
+  palace:{prompt:'你穿越到架空的古代王朝，成为皇宫中一名身份特殊的人物，面对皇帝、皇后、妃嫔和朝臣之间复杂的权力斗争与阴谋算计。',emoji:'🏯'}
+};
+
+let state={preset:'fantasy',custom:'',sceneNum:0,history:[],generating:false};
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function selectPreset(btn){
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.preset=btn.dataset.id;
+}
+
+function showSetup(){
+  document.getElementById('setup-screen').style.display='flex';
+  document.getElementById('game-screen').style.display='none';
+}
+
+function restartGame(){
+  state.history=[]; state.sceneNum=0;
+  startGame();
+}
+
+function startGame(){
+  state.custom=document.getElementById('custom-theme').value.trim();
+  state.history=[]; state.sceneNum=0;
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+  generateScene(null);
+}
+
+function getSysPrompt(){
+  const p=PRESETS[state.preset];
+  const theme=state.custom||p.prompt;
+  return `你是互动小说游戏的叙事引擎。故事背景：${theme}
+
+每次只返回一个JSON对象（不要markdown代码块，不要其他文字）：
+{
+  "location": "场景地点（5-10字）",
+  "emoji": "代表场景的单个emoji",
+  "text": "场景内容150-200字，包含环境描写和对话。对话格式：【角色名】：内容",
+  "choices": ["选项1（15字内）","选项2（15字内）","选项3（15字内）"]
+}
+
+要求：故事有张力，环境描写生动，人物对话自然，每个选项走向明显不同，保持前后连贯。`;
+}
+
+async function generateScene(choice){
+  if(state.generating)return;
+  state.generating=true;
+  document.getElementById('gen-overlay').classList.remove('hidden');
+  document.getElementById('choices-area').innerHTML='<div class="loading-choices"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>正在生成下一幕...</div>';
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  state.sceneNum++;
+  document.getElementById('scene-num').textContent=`第 ${state.sceneNum} 幕`;
+  document.getElementById('progress-fill').style.width=Math.min(5+state.sceneNum*9,92)+'%';
+
+  const msgs=[{role:'system',content:getSysPrompt()}];
+  if(state.history.length===0){
+    msgs.push({role:'user',content:'开始游戏，生成第一幕场景。'});
+  } else {
+    for(const h of state.history){
+      msgs.push({role:'assistant',content:h.resp});
+      msgs.push({role:'user',content:`玩家选择：${h.choice}`});
+    }
+    msgs.push({role:'user',content:`玩家选择了"${choice}"，继续推进故事，生成下一幕。`});
+  }
+
+  try{
+    const res=await fetch(API_URL,{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:MODEL,messages:msgs,temperature:0.85,max_tokens:600})
+    });
+    if(!res.ok) throw new Error('API '+res.status);
+    const data=await res.json();
+    const raw=data.choices[0].message.content;
+    let scene;
+    try{
+      const m=raw.match(/\{[\s\S]*\}/);
+      scene=JSON.parse(m?m[0]:raw);
+    }catch(e){throw new Error('解析失败');}
+
+    state.history.push({choice:choice||'开始',resp:raw});
+    if(state.history.length>5)state.history=state.history.slice(-5);
+
+    renderScene(scene);
+  }catch(err){
+    document.getElementById('scene-text').innerHTML='<span style="color:#ff6b6b">❌ '+err.message+'</span>';
+    document.getElementById('choices-area').innerHTML='<button class="choice-btn" onclick="generateScene(\'重试\')">🔄 重试</button>';
+    showToast('生成失败，请重试');
+  }finally{
+    state.generating=false;
+    document.getElementById('gen-overlay').classList.add('hidden');
+  }
+}
+
+function renderScene(s){
+  document.getElementById('scene-location').textContent=s.location||'未知之地';
+  document.getElementById('scene-emoji').textContent=s.emoji||'🌟';
+  document.getElementById('scene-location-img').textContent=s.location||'';
+
+  const el=document.getElementById('scene-text');
+  el.innerHTML='';
+  const lines=(s.text||'').split('\n');
+  for(const line of lines){
+    if(!line.trim()){el.innerHTML+='<br>';continue;}
+    const m=line.match(/^【(.+?)】：?(.*)/);
+    if(m){
+      el.innerHTML+=`<div style="margin:8px 0"><span class="char-name">【${m[1]}】</span><br><span class="dialogue">${m[2]}</span></div>`;
+    } else {
+      el.innerHTML+=`<div class="narrator">${line}</div>`;
+    }
+  }
+
+  setTimeout(()=>renderChoices(s.choices||[]),300);
+  updateHistoryTrail();
+}
+
+function renderChoices(choices){
+  const area=document.getElementById('choices-area');
+  area.innerHTML='<div class="choice-label">📌 你的选择</div>';
+  choices.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-num">${i+1}.</span>${c}`;
+    btn.onclick=()=>{
+      document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+      generateScene(c);
+    };
+    area.appendChild(btn);
+  });
+  document.getElementById('progress-fill').style.width=Math.min(5+state.sceneNum*9+4,94)+'%';
+}
+
+function updateHistoryTrail(){
+  const trail=document.getElementById('history-trail');
+  if(state.history.length<=1){trail.innerHTML='';return;}
+  trail.innerHTML=state.history.slice(-4).map(h=>`<div class="history-chip">→ ${h.choice}</div>`).join('');
+}
+</script>
+</body>
+</html>
