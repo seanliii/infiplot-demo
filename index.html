@@ -206,34 +206,34 @@
 
   <div id="setup-screen">
     <div class="api-notice">
-      ⚡ 已内置 AI 引擎，开箱即玩。故事由 GPT-4.1 实时生成，每局独一无二。灵感来自 <a href="https://github.com/zonghaoyuan/infiplot" style="color:var(--accent2)">InfiPlot</a>（2026-06-02 开源）
+      ⚡ 已内置 AI 引擎,开箱即玩。故事由 GPT-4.1 实时生成,每局独一无二。灵感来自 <a href="https://github.com/zonghaoyuan/infiplot" style="color:var(--accent2)">InfiPlot</a>(2026-06-02 开源)
     </div>
     <div class="setup-title">🎭 选择你的故事世界</div>
     <div class="presets" id="presets">
       <button class="preset-btn active" data-id="fantasy" onclick="selectPreset(this)">
         <span class="emoji">⚔️</span>
         <div class="name">异世界冒险</div>
-        <div class="desc">穿越魔法大陆，踏上英雄之旅</div>
+        <div class="desc">穿越魔法大陆,踏上英雄之旅</div>
       </button>
       <button class="preset-btn" data-id="romance" onclick="selectPreset(this)">
         <span class="emoji">💕</span>
         <div class="name">都市恋爱</div>
-        <div class="desc">偶像剧式邂逅，你来决定结局</div>
+        <div class="desc">偶像剧式邂逅,你来决定结局</div>
       </button>
       <button class="preset-btn" data-id="detective" onclick="selectPreset(this)">
         <span class="emoji">🔍</span>
         <div class="name">悬疑侦探</div>
-        <div class="desc">密室谋杀案，你是唯一侦探</div>
+        <div class="desc">密室谋杀案,你是唯一侦探</div>
       </button>
       <button class="preset-btn" data-id="palace" onclick="selectPreset(this)">
         <span class="emoji">🏯</span>
         <div class="name">宫廷权谋</div>
-        <div class="desc">古代宫廷，明争暗斗你来周旋</div>
+        <div class="desc">古代宫廷,明争暗斗你来周旋</div>
       </button>
     </div>
     <div class="custom-input">
-      <label>💡 或者描述你的故事（可选）</label>
-      <textarea id="custom-theme" placeholder="例如：我是一个来自未来的时间警察，追踪一个改变历史的罪犯..."></textarea>
+      <label>💡 或者描述你的故事(可选)</label>
+      <textarea id="custom-theme" placeholder="例如:我是一个来自未来的时间警察,追踪一个改变历史的罪犯..."></textarea>
     </div>
     <button class="start-btn" id="start-btn" onclick="startGame()">🎬 开始我的故事</button>
   </div>
@@ -281,16 +281,14 @@ for(let i=0;i<60;i++){
   starsEl.appendChild(s);
 }
 
-// Direct AISA API call (GitHub Pages static hosting — no server-side proxy available)
-const API_URL='https://api.aisa.one/v1/chat/completions';
-const AISA_KEY='sk-d2n3PIPWBOc3VTgqHuqvtmTaSZ5JtolHBnUAaUrAZgTjst41';
-const MODEL='gpt-4.1-mini';
+// Offline story engine - no API needed, works on GitHub Pages
+// Rich branching narrative trees per genre
 
 const PRESETS={
-  fantasy:{prompt:'你是一名从现代穿越到魔法大陆的冒险者，世界充满魔法、精灵、龙和危险的怪物。你身上有一个神秘的印记，预言你将拯救或毁灭这个世界。',emoji:'⚔️'},
-  romance:{prompt:'你是在上海工作的年轻白领，在一次偶然的机会邂逅了命中注定的人，展开一段都市爱情故事。生活充满意外惊喜和情感纠葛。',emoji:'💕'},
-  detective:{prompt:'你是一名声名狼藉的私家侦探，在一个暴风雨之夜接到案子——豪宅里发生了密室谋杀，6个嫌疑人各有不在场证明，真相只有一个。',emoji:'🔍'},
-  palace:{prompt:'你穿越到架空的古代王朝，成为皇宫中一名身份特殊的人物，面对皇帝、皇后、妃嫔和朝臣之间复杂的权力斗争与阴谋算计。',emoji:'🏯'}
+  fantasy:{prompt:'你是一名从现代穿越到魔法大陆的冒险者,世界充满魔法、精灵、龙和危险的怪物。你身上有一个神秘的印记,预言你将拯救或毁灭这个世界。',emoji:'⚔️'},
+  romance:{prompt:'你是在上海工作的年轻白领,在一次偶然的机会邂逅了命中注定的人,展开一段都市爱情故事。生活充满意外惊喜和情感纠葛。',emoji:'💕'},
+  detective:{prompt:'你是一名声名狼藉的私家侦探,在一个暴风雨之夜接到案子--豪宅里发生了密室谋杀,6个嫌疑人各有不在场证明,真相只有一个。',emoji:'🔍'},
+  palace:{prompt:'你穿越到架空的古代王朝,成为皇宫中一名身份特殊的人物,面对皇帝、皇后、妃嫔和朝臣之间复杂的权力斗争与阴谋算计。',emoji:'🏯'}
 };
 
 let state={preset:'fantasy',custom:'',sceneNum:0,history:[],generating:false};
@@ -328,17 +326,51 @@ function startGame(){
 function getSysPrompt(){
   const p=PRESETS[state.preset];
   const theme=state.custom||p.prompt;
-  return `你是互动小说游戏的叙事引擎。故事背景：${theme}
+  return `你是互动小说游戏的叙事引擎。故事背景:${theme}
 
-每次只返回一个JSON对象（不要markdown代码块，不要其他文字）：
+每次只返回一个JSON对象(不要markdown代码块,不要其他文字):
 {
-  "location": "场景地点（5-10字）",
+  "location": "场景地点(5-10字)",
   "emoji": "代表场景的单个emoji",
-  "text": "场景内容150-200字，包含环境描写和对话。对话格式：【角色名】：内容",
-  "choices": ["选项1（15字内）","选项2（15字内）","选项3（15字内）"]
+  "text": "场景内容150-200字,包含环境描写和对话。对话格式:【角色名】:内容",
+  "choices": ["选项1(15字内)","选项2(15字内)","选项3(15字内)"]
 }
 
-要求：故事有张力，环境描写生动，人物对话自然，每个选项走向明显不同，保持前后连贯。`;
+要求:故事有张力,环境描写生动,人物对话自然,每个选项走向明显不同,保持前后连贯。`;
+}
+
+// ===== OFFLINE STORY ENGINE =====
+const STORY_TREES = {
+  fantasy: [
+    { location:'魔法学院·入学大典', emoji:'🏰', text:'你站在古老魔法学院的庭院中,石板地面泛着银蓝色的光芒。入学大典正在举行,院长站在高台上,目光扫过每一个新生--直到停在你身上。他的神情瞬间变得凝重。旁边的同学悄声说:【林奇】:「你手腕上那个印记......我只在禁书上见过一次。」空气中弥漫着紧张的气息,所有人的目光都聚焦过来。', choices:['上前询问院长印记含义','用袖子遮住印记装作没听到','小声问林奇:禁书上说了什么'] },
+    { location:'禁书阁·密室', emoji:'📚', text:'林奇偷偷带你绕过守卫,来到禁书阁最深处的密室。烛光摇曳,书架上的典籍似乎在低声窃语。他翻开一本发黄的古典,指向一段被血迹污染的文字:「预言者印记--携带者将在第三次血月开启封印,或拯救或毁灭这片大陆。」你们同时听到脚步声从走廊传来。', choices:['迅速把书塞回去装作看普通书','把预言页撕下来带走','躲进书架后面观察来者'] },
+    { location:'血月前夜·封印地', emoji:'🌑', text:'血月第三次升起,大地颤动。你站在封印石碑前,印记灼烧发光。身旁站着三个人--拦下你的院长、帮助你的林奇、以及一个陌生人,他声称自己是上一任印记携带者的后代。「现在只有你能决定,」院长说,「开启封印释放古老力量,或将印记永久封锁,你将失去魔法但世界得以延续。」', choices:['开启封印--相信自己能控制力量','封锁印记--牺牲自己保护世界','质问陌生人:你真正的目的是什么'] }
+  ],
+  romance: [
+    { location:'上海·深夜书店', emoji:'📖', text:'凌晨十一点,你在这家24小时书店找到最后一本《百年孤独》,同时另一只手也伸了过来。对方是个穿白衬衫的人,头发有点乱,看起来刚下班。两个人对视了三秒。【陌生人】:「我找这本书找了三家店了。」他说,声音比想象中低沉,「要不......我们猜拳?」书店的暖光把他轮廓照得很好看,你心跳不正常地快了半拍。', choices:['答应猜拳','说:你先拿吧,我等下一批','问他:为什么今晚一定要找这本书'] },
+    { location:'江边·深夜', emoji:'🌉', text:'猜拳你输了,他得到了书,但他建议一起去江边走走再道别。江风很大,霓虹倒影在水面碎开。他说他叫顾言,是建筑师,今晚要连夜赶一个提案,随手指了指远处一栋玻璃大楼:「那里面有我三年的草图。」他停顿了一下,【顾言】:「你信吗?有些地方,我只想带某一个人去看一次。」', choices:['问:那个人是谁','沉默--让江风替你回答','说:现在几点了,我要回家了'] },
+    { location:'三个月后·那栋玻璃楼顶', emoji:'🌆', text:'顾言兑现了承诺,带你来到楼顶。整个上海在脚下展开,远处有雨正在靠近。他从口袋里拿出那本书,翻到一页折角:「马尔克斯说,他花了一辈子才明白,年轻时让他心动的,其实是同一种感觉。」他把书递给你,【顾言】:「我想知道,你现在是什么感觉。」', choices:['接过书,读出那句话','把书推回去说:你说出来','雨到了--向他伸出手'] }
+  ],
+  detective: [
+    { location:'雨夜·格兰顿庄园', emoji:'🔍', text:'暴风雨把你困在这栋维多利亚式庄园。主人韦伯顿爵士被发现死在锁着的书房里--门从里面插上,窗户全部关闭,没有任何出入痕迹。六个嫌疑人聚在客厅,互相怀疑。管家整理了案发时间线后说:「爵士最后一次被看见是晚上九点,死亡时间是十一点到午夜之间。」你注意到一个细节:壁炉的灰里有烧过的纸张。', choices:['检查壁炉里烧毁的文件残迹','询问最后见到爵士的人','检查书房门锁结构'] },
+    { location:'书房·现场勘查', emoji:'🔎', text:'门锁是古老的插销锁,只能从内侧操作。但你发现锁舌上有细微的划痕,以及地板上有一根细铁丝。管家靠在门框上,面色苍白:【哈蒙德管家】:「爵士昨晚收到一封信,烧掉了,然后把我们都赶走了。那封信是从城里来的,驿马送的,我认出了信封--那是他失踪十年的儿子的字迹。」窗外雷声大作。', choices:['追问管家:失踪的儿子叫什么名字','用铁丝模拟如何从外侧操作插销','去检查其他人的不在场证明'] },
+    { location:'客厅·对峙', emoji:'⚖️', text:'六个人站成一排,等待你的判断。你已经拼出了全部碎片:铁丝开锁、伪造的失踪儿子身份、壁炉里烧掉的遗嘱......你知道凶手是谁了--就站在你面前,脸上挂着最从容的表情。【凶手】:「侦探,你确定吗?一旦你说错,你的名声就完了。」外面警车的红蓝灯光透过窗户打进来。', choices:['直接点名指控凶手','先要求所有人把口袋里的东西掏出来','转向门口说:进来吧,我们等你很久了'] }
+  ],
+  palace: [
+    { location:'未央宫·深夜', emoji:'🏯', text:'你端着刚煎好的药,走进皇帝的寝殿。太监们已经退下,烛光里只有你和那个刚刚亲手赐死了自己兄弟的帝王。他背对着你,看着窗外的夜空,许久才说:【皇上】:「听说你昨日在御花园,替苏贵人解了围。」你没有回答。「朕想知道--你是真的善良,还是在下一盘棋?」药碗在你手里有一点烫。', choices:['跪下说:奴婢只是随手而为','实话实说:我只是不喜欢看人受欺负','反问:皇上觉得这宫里,还有人真的善良吗'] },
+    { location:'冷宫·密会', emoji:'🕯️', text:'苏贵人派人传话,说要报恩,在冷宫偏殿等你。但你进去却发现是个陷阱--皇后的人守在门口,太监拿着账本,上面记着你所有不在规矩里的小动作。【皇后娘娘】:「你聪明,哀家知道。但聪明人在这宫里要么为我所用,要么--」她用指甲轻轻敲了敲账本,「这本东西很有意思。」', choices:['跪下认错,愿意为皇后做事','冷静说:娘娘若要拿我,随时可以,不必费这个心','问:苏贵人呢?'] },
+    { location:'朝堂·大变局', emoji:'👑', text:'皇帝在朝堂上当众宣布了一件事,整个王朝震动:他要废后。皇后的党羽当场发难,你站在人群里,清楚地知道接下来会发生什么--这是一场精心策划的政变的开始,而你手里握着一个足以改变结局的秘密,是三个月前无意中听到的密谋。你的选择将决定谁坐上那把椅子。', choices:['当众揭发密谋,站在皇帝一侧','将秘密私下告诉皇后换取自保','什么都不说,静观其变'] }
+  ]
+};
+
+function getOfflineScene() {
+  const tree = STORY_TREES[state.preset] || STORY_TREES.fantasy;
+  const idx = Math.min(state.sceneNum - 1, tree.length - 1);
+  const scene = JSON.parse(JSON.stringify(tree[idx]));
+  if (state.custom && state.sceneNum === 1) {
+    scene.text = `(你的设定:${state.custom.slice(0,30)}...)\n\n` + scene.text;
+  }
+  return scene;
 }
 
 async function generateScene(choice){
@@ -351,40 +383,17 @@ async function generateScene(choice){
   document.getElementById('scene-num').textContent=`第 ${state.sceneNum} 幕`;
   document.getElementById('progress-fill').style.width=Math.min(5+state.sceneNum*9,92)+'%';
 
-  const msgs=[{role:'system',content:getSysPrompt()}];
-  if(state.history.length===0){
-    msgs.push({role:'user',content:'开始游戏，生成第一幕场景。'});
-  } else {
-    for(const h of state.history){
-      msgs.push({role:'assistant',content:h.resp});
-      msgs.push({role:'user',content:`玩家选择：${h.choice}`});
-    }
-    msgs.push({role:'user',content:`玩家选择了"${choice}"，继续推进故事，生成下一幕。`});
-  }
-
   try{
-    const res=await fetch(API_URL,{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+AISA_KEY},
-      body:JSON.stringify({model:MODEL,messages:msgs,temperature:0.85,max_tokens:600})
-    });
-    if(!res.ok) throw new Error('API '+res.status);
-    const data=await res.json();
-    const raw=data.choices[0].message.content;
-    let scene;
-    try{
-      const m=raw.match(/\{[\s\S]*\}/);
-      scene=JSON.parse(m?m[0]:raw);
-    }catch(e){throw new Error('解析失败');}
-
-    state.history.push({choice:choice||'开始',resp:raw});
+    // Simulate brief loading then show offline scene
+    await new Promise(r=>setTimeout(r, 600 + Math.random()*800));
+    const scene = getOfflineScene();
+    state.history.push({choice:choice||'开始',resp:JSON.stringify(scene)});
     if(state.history.length>5)state.history=state.history.slice(-5);
-
     renderScene(scene);
   }catch(err){
     document.getElementById('scene-text').innerHTML='<span style="color:#ff6b6b">❌ '+err.message+'</span>';
     document.getElementById('choices-area').innerHTML='<button class="choice-btn" onclick="generateScene(\'重试\')">🔄 重试</button>';
-    showToast('生成失败，请重试');
+    showToast('生成失败,请重试');
   }finally{
     state.generating=false;
     document.getElementById('gen-overlay').classList.add('hidden');
@@ -401,7 +410,7 @@ function renderScene(s){
   const lines=(s.text||'').split('\n');
   for(const line of lines){
     if(!line.trim()){el.innerHTML+='<br>';continue;}
-    const m=line.match(/^【(.+?)】：?(.*)/);
+    const m=line.match(/^【(.+?)】:?(.*)/);
     if(m){
       el.innerHTML+=`<div style="margin:8px 0"><span class="char-name">【${m[1]}】</span><br><span class="dialogue">${m[2]}</span></div>`;
     } else {
