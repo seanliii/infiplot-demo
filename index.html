@@ -281,8 +281,9 @@ for(let i=0;i<60;i++){
   starsEl.appendChild(s);
 }
 
+// Direct AISA API call (GitHub Pages static hosting — no server-side proxy available)
 const API_URL='https://api.aisa.one/v1/chat/completions';
-const API_KEY='sk-d2n3PIPWBOc3VTgqHuqvtmTaSZ5JtolHBnUAaUrAZgTjst41';
+const AISA_KEY='sk-d2n3PIPWBOc3VTgqHuqvtmTaSZ5JtolHBnUAaUrAZgTjst41';
 const MODEL='gpt-4.1-mini';
 
 const PRESETS={
@@ -364,7 +365,7 @@ async function generateScene(choice){
   try{
     const res=await fetch(API_URL,{
       method:'POST',
-      headers:{'Authorization':'Bearer '+API_KEY,'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+AISA_KEY},
       body:JSON.stringify({model:MODEL,messages:msgs,temperature:0.85,max_tokens:600})
     });
     if(!res.ok) throw new Error('API '+res.status);
